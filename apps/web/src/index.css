@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --color-canvas: #FAF9F6;
+  --color-surface: #FFFFFF;
+  --color-border: #E5E7EB;
+  --color-teal-primary: #0D7A6F;
+  --color-teal-hover: #0B665C;
+  --color-mint-soft: #EBF7F4;
+  --color-mint-badge: #E6F7F1;
+  --color-amber-soft: #FFF7E6;
+  --color-amber-border: #F59E0B;
+  --color-amber-text: #92400E;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: #111827;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-canvas);
+  }
+}
+
+/* Custom utility classes in @layer components so Tailwind v4 utilities (pl-10, pr-10, py-2, etc.) override cleanly */
+@layer components {
+  .studio-card {
+    background-color: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 16px;
+  }
+
+  .studio-input {
+    width: 100%;
+    background-color: #FFFFFF;
+    border: 1px solid #D1D5DB;
+    border-radius: 12px;
+    padding: 0.75rem 0.875rem;
+    font-size: 0.9375rem;
+    color: #111827;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .studio-input:focus {
+    outline: none;
+    border-color: #0D7A6F;
+    box-shadow: 0 0 0 3px rgba(13, 122, 111, 0.14);
+  }
+
+  .studio-input::placeholder {
+    color: #9CA3AF;
+  }
+
+  .safe-bottom {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+}
