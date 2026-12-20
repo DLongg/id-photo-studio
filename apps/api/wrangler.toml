@@ -1,0 +1,23 @@
+name = "id-photo-studio-api"
+main = "src/index.ts"
+compatibility_date = "2025-10-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "id-photo-studio-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "PHOTOS_BUCKET"
+bucket_name = "id-photo-studio-photos"
+
+[triggers]
+crons = ["0 2 * * *"]
+
+[vars]
+JWT_SECRET = "dev-jwt-secret-change-in-production-min-32-chars"
+MEDIA_SIGN_SECRET = "dev-media-sign-secret-change-in-production-min-32"
+CORS_ORIGIN = "*"
+WEBHOOK_SECRET = "dev-webhook-secret"

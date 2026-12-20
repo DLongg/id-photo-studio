@@ -1,0 +1,24 @@
+{
+  "name": "@id-photo/api",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev --port 8787 --ip 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "db:migrate:local": "wrangler d1 migrations apply id-photo-studio-db --local",
+    "db:seed:local": "node scripts/seed.mjs",
+    "db:seed:demo": "node scripts/seed.mjs --demo"
+  },
+  "dependencies": {
+    "@id-photo/shared": "*",
+    "drizzle-orm": "^0.41.0",
+    "hono": "^4.7.4",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250408.0",
+    "drizzle-kit": "^0.30.6",
+    "wrangler": "^4.10.0"
+  }
+}
