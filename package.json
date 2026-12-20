@@ -1,0 +1,28 @@
+{
+  "name": "id-photo-studio",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:shared": "npm --workspace @id-photo/shared run build",
+    "build": "npm run build:shared && npm --workspace @id-photo/api run typecheck && npm --workspace @id-photo/web run build",
+    "typecheck": "npm run build:shared && npm --workspace @id-photo/api run typecheck && npm --workspace @id-photo/web run typecheck",
+    "test": "npm run build:shared && npm --workspace @id-photo/shared run test",
+    "db:migrate:local": "npm --workspace @id-photo/api run db:migrate:local",
+    "db:seed:local": "npm --workspace @id-photo/api run db:seed:local",
+    "db:seed:demo": "npm --workspace @id-photo/api run db:seed:demo",
+    "e2e": "node scripts/e2e-verify.mjs",
+    "dev": "npm run build:shared && concurrently -k -n api,web -c cyan,magenta \"npm --workspace @id-photo/api run dev\" \"npm --workspace @id-photo/web run dev\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
