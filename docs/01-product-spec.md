@@ -6,6 +6,8 @@
 
 **Khách tự chụp & tự cá nhân hóa ảnh – Tiệm kiểm duyệt kỹ thuật & in ấn chuẩn đẹp.** Web gợi ý cách chỉnh bằng prompt, không tự chỉnh khuôn mặt, không gửi ảnh sang công cụ AI. Thợ kiểm tra độ nét, ánh sáng, màu, nền, tỉ lệ và bố cục theo hồ sơ; kết quả duyệt không bảo đảm cơ quan tiếp nhận sẽ chấp nhận ảnh.
 
+Web dành cho ảnh có sẵn hoặc do khách tự chỉnh; khách chịu trách nhiệm về phần chỉnh sửa khuôn mặt. Nếu không tiện tự chỉnh, khách có thể nhắn tiệm qua Zalo hoặc Facebook để được hỗ trợ và báo giá riêng.
+
 - **In ngay – chỉ đến lấy (`PREPAY_PRINT_NOW`):** Khách xác nhận ảnh, chuyển khoản qua VietQR. Khách báo chuyển tiền không đồng nghĩa đã thanh toán; tiệm phải đối soát trước khi in.
 - **Đến tiệm in & thanh toán (`PAY_AT_SHOP`):** Không chuyển khoản trước; giữ file trong `holdDays`, chỉ mở để in khi khách đến đọc mã. Hoàn tất sau khi giao ảnh và thu tiền.
 
@@ -65,7 +67,7 @@ Ghi `disclaimer_accepted_at` và ràng buộc việc xác nhận với `approved
 
 | Trang | Tiêu chí |
 | --- | --- |
-| `/` | Hướng dẫn, chọn quy cách/nền/số vỉ, tổng tiền; ảnh xem trước, cảnh báo và prompt; SĐT bắt buộc, tên/email tùy chọn. Gửi thành công chuyển sang đơn và nhắc lưu mã. |
+| `/` | Hướng dẫn, chọn quy cách/nền/số vỉ, tổng tiền; ảnh xem trước, cảnh báo và prompt; Họ tên và SĐT bắt buộc; ghi chú liên hệ tùy chọn (tối đa 500 ký tự). Gửi thành công chuyển sang đơn và nhắc lưu mã. |
 | `/track` | Tra theo mã + SĐT, không cần tài khoản. |
 | `/orders/:code` | Link có token hoặc xác minh SĐT; timeline, số lượt sửa còn lại, lịch sử phiên bản. Khi cần sửa: tag, ghi chú, prompt và upload lại nếu còn lượt. Khi duyệt: hiện bản đã duyệt, tổng tiền, checkbox và hai lựa chọn. Nhánh trả trước có QR tải được, copy STK/nội dung và nút báo tiền; nhánh tại tiệm có mã lớn, hạn giữ, địa chỉ/giờ mở cửa. |
 | `/admin/login` | Đăng nhập thợ/quản trị, phản hồi lỗi rõ ràng. |
@@ -77,4 +79,4 @@ UI tiếng Việt, responsive, có trạng thái tải/lỗi/thành công; khôn
 
 ## Cấu hình không cần sửa code
 
-`shopName`, `tagline`, `address`, `openHours`, `phone`, `zaloUrl`; `bankCode`, `bankName`, `bankAccountNo`, `bankAccountName`; `photoSpecs` gồm tên, kích thước, tỉ lệ, cạnh ngắn, nền bắt buộc, giá và ảnh/vỉ; `maxRevisions` (3), `holdDays` (5), `cleanupCompletedAfterDays` (14). Cấu hình mới không tính lại giá hay quota của đơn đã tạo.
+`shopName`, `tagline`, `address`, `openHours`, `phone`, `zaloUrl`, `facebookUrl`; `bankCode`, `bankName`, `bankAccountNo`, `bankAccountName`; `photoSpecs` gồm tên, kích thước, tỉ lệ, cạnh ngắn, nền bắt buộc, giá và ảnh/vỉ; `maxRevisions` (3), `holdDays` (5), `cleanupCompletedAfterDays` (14). Cấu hình mới không tính lại giá hay quota của đơn đã tạo.
