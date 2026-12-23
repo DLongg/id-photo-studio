@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   BACKGROUND_COLOR_LABELS,
@@ -27,6 +27,7 @@ import {
   Image as ImageIcon,
   Loader2,
   Maximize2,
+  MessageSquareText,
   MessageSquareWarning,
   Phone,
   Search,
@@ -302,6 +303,7 @@ function OrderWorkspace({ id, inline, onNext, onUpdated }: AdminOrderWorkspacePr
           ? 'In & giao ảnh'
           : 'Chi tiết đơn hàng';
 
+  const customerNote = order?.customerNote?.trim();
   const viewingOlderVersion = Boolean(isReviewMode && activeVersion && latestVersion && activeVersion.id !== latestVersion.id);
   const actionBarClass = inline
     ? 'sticky bottom-0 z-10 rounded-xl border border-[#E5E7EB] bg-white/95 p-2.5 shadow-sm backdrop-blur-sm'
@@ -388,6 +390,15 @@ function OrderWorkspace({ id, inline, onNext, onUpdated }: AdminOrderWorkspacePr
                 )}
               </div>
             </div>
+
+            {customerNote && (
+              <aside aria-label="Ghi chú của khách" className="flex items-start gap-2.5 rounded-xl border border-[#F59E0B]/40 bg-[#FFF7E6] px-3.5 py-2.5 text-sm text-[#78350F]">
+                <MessageSquareText aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]" />
+                <p className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  <strong>Ghi chú của khách:</strong> {customerNote}
+                </p>
+              </aside>
+            )}
 
             {/* ================= T3: REVIEW MODE ================= */}
             {isReviewMode && activeVersion && (
@@ -500,6 +511,13 @@ function OrderWorkspace({ id, inline, onNext, onUpdated }: AdminOrderWorkspacePr
                     </div>
                   </div>
 
+                  <ReviewHistory
+                    reviews={order.reviews}
+                    versions={sortedVersions}
+                    activeVersionId={activeVersion.id}
+                    onSelectVersion={(versionId) => setSelectedVersionId(versionId)}
+                  />
+
                   {/* Client 0ms warnings if any */}
                   {activeVersion.clientWarnings.length > 0 && (
                     <div className="space-y-1.5 rounded-2xl border border-[#F59E0B]/50 bg-[#FFF7E6] p-3.5 text-xs text-[#92400E]">
@@ -579,7 +597,7 @@ function OrderWorkspace({ id, inline, onNext, onUpdated }: AdminOrderWorkspacePr
 
                   {livePromptPreview && (
                     <PromptBox
-                      title="Xem trước gợi ý gửi khách"
+                      title="Xem trước phản hồi gửi khách"
                       targetAspectRatio={livePromptPreview.targetAspectRatio}
                       prompt={livePromptPreview.prompt}
                     />
@@ -805,35 +823,7 @@ function OrderWorkspace({ id, inline, onNext, onUpdated }: AdminOrderWorkspacePr
               </div>
             )}
 
-            {/* Review & Event history */}
-            {order.reviews.length > 0 && (
-              <section className="studio-card space-y-2.5 p-4">
-                <h2 className="text-sm font-bold text-[#111827]">Lịch sử duyệt ảnh</h2>
-                <div className="space-y-2">
-                  {[...order.reviews].reverse().map((rev) => (
-                    <div
-                      key={rev.id}
-                      className="rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] px-3.5 py-2.5 text-xs sm:text-sm"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span
-                          className={`font-bold ${
-                            rev.decision === 'APPROVED' ? 'text-[#0D7A6F]' : 'text-[#92400E]'
-                          }`}
-                        >
-                          {rev.decision === 'APPROVED' ? '✓ Duyệt đạt chuẩn' : '! Yêu cầu sửa'}
-                        </span>
-                        <span className="text-xs text-[#6B7280]">
-                          {rev.staffDisplayName ? `${rev.staffDisplayName} · ` : ''}
-                          {formatDateTime(rev.createdAt)}
-                        </span>
-                      </div>
-                      {rev.comment && <p className="mt-1 text-[#374151]">{rev.comment}</p>}
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
+            {!isReviewMode && <ReviewHistory reviews={order.reviews} versions={sortedVersions} />}
           </>
         )}
       </div>
@@ -1066,6 +1056,87 @@ function OrderWorkspace({ id, inline, onNext, onUpdated }: AdminOrderWorkspacePr
           </div>
         </WorkspaceDialog>
       )}
+    </section>
+  );
+}
+
+interface ReviewHistoryProps {
+  reviews: OrderDetailDTO['reviews'];
+  versions: OrderDetailDTO['versions'];
+  activeVersionId?: string;
+  onSelectVersion?: (versionId: string) => void;
+}
+
+function ReviewHistory({ reviews, versions, activeVersionId, onSelectVersion }: ReviewHistoryProps) {
+  const headingId = useId();
+  if (!reviews.length) return null;
+
+  const versionNumbers = new Map(versions.map((version) => [version.id, version.versionNumber]));
+  const newestFirst = [...reviews].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+
+  return (
+    <section aria-labelledby={headingId} className="studio-card space-y-2.5 p-4">
+      <h2 id={headingId} className="text-sm font-bold text-[#111827]">Lịch sử duyệt ảnh</h2>
+      <ol className="space-y-2">
+        {newestFirst.map((review) => {
+          const versionNumber = versionNumbers.get(review.photoVersionId);
+          const isActive = review.photoVersionId === activeVersionId;
+          const approved = review.decision === 'APPROVED';
+          return (
+            <li key={review.id} className="space-y-2 rounded-xl border border-[#E5E7EB] bg-[#FAF9F6] px-3.5 py-2.5 text-xs sm:text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                {versionNumber !== undefined && (onSelectVersion ? (
+                  <button
+                    type="button"
+                    aria-label={`Xem phiên bản v${versionNumber}`}
+                    aria-pressed={isActive}
+                    onClick={() => onSelectVersion(review.photoVersionId)}
+                    className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition ${
+                      isActive
+                        ? 'border-[#0D7A6F]/30 bg-[#EBF7F4] text-[#0D7A6F]'
+                        : 'border-[#D1D5DB] bg-white text-[#4B5563] hover:border-[#0D7A6F]/40'
+                    }`}
+                  >
+                    v{versionNumber}
+                  </button>
+                ) : (
+                  <span className="rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-1 text-xs font-bold text-[#4B5563]">
+                    v{versionNumber}
+                  </span>
+                ))}
+                <span className={`font-bold ${approved ? 'text-[#0D7A6F]' : 'text-[#92400E]'}`}>
+                  {approved ? '✓ Duyệt đạt chuẩn' : '! Yêu cầu sửa'}
+                </span>
+              </div>
+              <p className="text-xs text-[#6B7280]">
+                {review.staffDisplayName ? `${review.staffDisplayName} · ` : ''}
+                <time dateTime={review.createdAt}>{formatDateTime(review.createdAt)}</time>
+              </p>
+              {review.issueTags.length > 0 && (
+                <ul aria-label="Lỗi đã chọn" className="flex flex-wrap gap-1.5">
+                  {review.issueTags.map((code) => (
+                    <li key={code} className="rounded-full bg-[#FFF7E6] px-2 py-0.5 text-xs font-semibold text-[#92400E]">
+                      {ISSUE_TAG_DEFINITIONS.find((tag) => tag.code === code)?.label ?? code}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {review.comment && (
+                <p className="whitespace-pre-wrap text-[#374151] [overflow-wrap:anywhere]">
+                  <strong>Ghi chú cho khách:</strong> {review.comment}
+                </p>
+              )}
+              {review.generatedPrompt && (
+                <details className="rounded-lg border border-[#0D7A6F]/20 bg-[#EBF7F4] p-2.5">
+                  <summary className="cursor-pointer font-bold text-[#0D7A6F]">Hướng dẫn đã gửi khách</summary>
+                  <p className="mt-2 whitespace-pre-wrap text-[#1F2937] [overflow-wrap:anywhere]">{review.generatedPrompt}</p>
+                  <CopyButton value={review.generatedPrompt} label="Sao chép hướng dẫn" variant="subtle" className="mt-2" />
+                </details>
+              )}
+            </li>
+          );
+        })}
+      </ol>
     </section>
   );
 }

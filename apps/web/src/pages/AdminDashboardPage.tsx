@@ -9,7 +9,7 @@ import {
   type StaffOrdersListDTO,
   type StaffTabKey,
 } from '@id-photo/shared';
-import { AlertCircle, Check, ChevronLeft, ChevronRight, ClipboardList, ImageOff, Loader2, Phone, RefreshCw, Search, X } from 'lucide-react';
+import { AlertCircle, Check, ChevronLeft, ChevronRight, ClipboardList, ImageOff, Loader2, MessageSquareText, Phone, RefreshCw, Search, X } from 'lucide-react';
 import { ApiError, confirmStaffPayment, getStaffOrders, getStaffToken, patchStaffOrderStatus, resolveMediaUrl } from '../lib/api';
 import { formatRelativeTime, formatSpecShort, formatVnd } from '../lib/format';
 import { useLivePolling } from '../lib/useLivePolling';
@@ -352,6 +352,7 @@ function OrderQueueCard({ item, selected, group, detailTo, onOpen, quickBusy, on
   onQuickAction: (item: OrderSummaryDTO, action: QuickAction) => void;
 }) {
   const quick = QUICK_ACTIONS[item.status];
+  const note = item.customerNote?.trim();
   return (
     <article id={`queue-order-${item.id}`} className={`studio-card overflow-hidden border transition ${selected ? '!border-[#0D7A6F] !bg-[#EBF7F4] ring-1 ring-[#0D7A6F]/20' : 'hover:border-[#0D7A6F]/40'}`}>
       <Link to={detailTo} onClick={onOpen} aria-current={selected ? 'true' : undefined} className="flex min-w-0 items-center gap-2.5 p-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0D7A6F]">
@@ -369,6 +370,12 @@ function OrderQueueCard({ item, selected, group, detailTo, onOpen, quickBusy, on
             <span className="text-xs font-medium text-[#4B5563]">v{item.versionCount}</span>
             {item.status === 'PENDING_REVIEW' ? <span className="text-xs font-bold text-[#0D7A6F]">{item.versionCount > 1 ? 'Gửi lại ảnh' : 'Mới gửi'}</span> : <StatusBadge status={item.status} compact />}
           </div>
+          {note && (
+            <p className="flex w-fit max-w-full items-center gap-1 rounded-lg bg-[#FFF7E6] px-1.5 py-0.5 text-xs text-[#78350F]">
+              <MessageSquareText aria-hidden="true" className="h-3 w-3 shrink-0" />
+              <span className="truncate"><span className="sr-only">Ghi chú của khách: </span>{note}</span>
+            </p>
+          )}
         </div>
         <ChevronRight className="h-4 w-4 shrink-0 text-[#0D7A6F]" />
       </Link>

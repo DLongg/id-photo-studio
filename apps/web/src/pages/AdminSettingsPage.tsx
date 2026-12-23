@@ -107,6 +107,7 @@ export function AdminSettingsPage() {
           openHours: pub.openHours,
           phone: pub.phone,
           zaloUrl: pub.zaloUrl,
+          facebookUrl: pub.facebookUrl ?? '',
           maxRevisions: pub.maxRevisions,
           holdDays: pub.holdDays,
           photoSpecs: pub.photoSpecs,
@@ -391,6 +392,17 @@ export function AdminSettingsPage() {
                       disabled={!isAdmin}
                       value={settings.zaloUrl}
                       onChange={(e) => setSettings({ ...settings, zaloUrl: e.target.value })}
+                      className="studio-input disabled:bg-[#F9FAFB]"
+                    />
+                  </Field>
+                  <Field label="Link Facebook / Messenger">
+                    <input
+                      type="url"
+                      maxLength={300}
+                      disabled={!isAdmin}
+                      value={settings.facebookUrl ?? ''}
+                      onChange={(e) => setSettings({ ...settings, facebookUrl: e.target.value })}
+                      placeholder="https://facebook.com/... hoặc https://m.me/..."
                       className="studio-input disabled:bg-[#F9FAFB]"
                     />
                   </Field>
