@@ -190,6 +190,7 @@ async function main() {
     const fd = new FormData();
     fd.append("original", new Blob(["not a real png file at all"], { type: "image/png" }), "fake.png");
     fd.append("customerPhone", "0901999111");
+    fd.append("customerName", "Khach E2E");
     fd.append("photoSpecCode", "3X4");
     fd.append("backgroundColor", "BLUE");
     fd.append("quantity", "1");
@@ -206,6 +207,7 @@ async function main() {
     const fd = new FormData();
     fd.append("original", new Blob([png], { type: "image/png" }), "passport.png");
     fd.append("customerPhone", "0901999112");
+    fd.append("customerName", "Khach E2E");
     fd.append("photoSpecCode", "PASSPORT_4X6");
     fd.append("backgroundColor", "BLUE");
     fd.append("quantity", "1");
@@ -216,6 +218,18 @@ async function main() {
     assert.equal(status, 400);
     assert.equal(body?.error?.code, "INVALID_BACKGROUND_COLOR");
   });
+
+  await test("POST /api/v1/orders rejects missing customerName (400)", async () => {
+    const fd = new FormData();
+    fd.append("original", new Blob([makeSolidPng(60, 80, [245, 245, 245])], { type: "image/png" }), "photo.png");
+    for (const [key, value] of Object.entries({ customerPhone: "0901999113", photoSpecCode: "3X4",
+      backgroundColor: "WHITE", quantity: "1", width: "60", height: "80" })) fd.append(key, value);
+    const { status, body } = await apiJson("/api/v1/orders", { method: "POST", body: fd });
+    assert.equal(status, 400);
+    assert.ok(body?.error?.details?.issues?.some((issue) => issue.path[0] === "customerName"));
+  });
+
+  const exampleCustomerNote = "Please send a message before calling";
 
   // 4. Flow A: PREPAY_PRINT_NOW end-to-end
   const flowAV1Original = makeSolidPng(120, 80, [45, 110, 190]);
@@ -235,6 +249,7 @@ async function main() {
     fd.append("thumbnail", new Blob([flowAV1Thumb], { type: "image/png" }), "v1-thumb.png");
     fd.append("customerPhone", "+84 901 999 888");
     fd.append("customerName", "Khách E2E Trả Trước");
+    fd.append("customerNote", `  ${exampleCustomerNote}  `);
     fd.append("photoSpecCode", "3X4");
     fd.append("backgroundColor", "BLUE");
     fd.append("quantity", "2");
@@ -263,6 +278,7 @@ async function main() {
     const okRes = await apiJson(`/api/v1/orders/${flowACode}?phone=0901999888`);
     assert.equal(okRes.status, 200);
     assert.equal(okRes.body.orderCode, flowACode);
+    assert.equal(okRes.body.customerNote, exampleCustomerNote);
     assert.equal(okRes.body.trackingToken, undefined);
     assert.equal(okRes.body.id, undefined);
     assert.ok(okRes.body.versions[0].thumbUrl);
@@ -289,6 +305,7 @@ async function main() {
     assert.equal(body.items.length, 1);
     const item = body.items[0];
     assert.equal(item.orderCode, flowACode);
+    assert.equal(item.customerNote, exampleCustomerNote);
     assert.ok(item.thumbUrl);
     assert.equal("originalUrl" in item, false);
     assert.ok(item.customerPhoneMasked.includes("*"));
@@ -381,6 +398,7 @@ async function main() {
     const detail = await apiJson(staffDetail(), { headers: { ...authHeader(photoToken), "If-None-Match": liveTags[1] } });
     assert.equal(detail.status, 200);
     assert.equal(detail.body.status, "PENDING_REVIEW");
+    assert.equal(detail.body.customerNote, exampleCustomerNote);
     assert.deepEqual(detail.body.versions.map((v) => v.id), [flowAV1Id, flowAV2Id]);
     const queue = await apiJson(staffQueue(), { headers: { ...authHeader(photoToken), "If-None-Match": liveTags[2] } });
     assert.equal(queue.status, 200);
@@ -571,6 +589,7 @@ async function main() {
     const createRes = await apiJson("/api/v1/orders", { method: "POST", body: fd });
     assert.equal(createRes.status, 201);
     assert.equal(createRes.body.totalPrice, 30000);
+    assert.equal(createRes.body.customerNote, null);
     flowBCode = createRes.body.orderCode;
     flowBToken = createRes.body.trackingToken;
     flowBV1Id = createRes.body.versions[0].id;

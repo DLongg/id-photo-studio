@@ -24,6 +24,7 @@ const DEFAULT_SHOP_SETTINGS = {
   openHours: "08:00 – 20:00 (Thứ 2 – Chủ nhật)",
   phone: "0901234567",
   zaloUrl: "https://zalo.me/0901234567",
+  facebookUrl: "https://facebook.com/idphotostudio.demo",
   bankCode: "MB",
   bankName: "MB Bank",
   bankAccountNo: "0123456789",
@@ -332,6 +333,7 @@ function buildSqlAndR2Fixtures() {
       customerPhone: "0912345678",
       customerName: "Nguyễn Minh Anh",
       customerEmail: "minhanh@example.com",
+      customerNote: "Liên hệ qua Zalo giúp mình",
       photoSpecCode: "3X4",
       backgroundColor: "BLUE",
       quantity: 1,
@@ -546,6 +548,7 @@ function buildSqlAndR2Fixtures() {
       customerPhone: "0938445566",
       customerName: "Phạm Đức Huy",
       customerEmail: "duchuy@example.com",
+      customerNote: "Gọi ngoài giờ hành chính sau 18h",
       photoSpecCode: "3X4",
       backgroundColor: "BLUE",
       quantity: 1,
@@ -861,14 +864,14 @@ function buildSqlAndR2Fixtures() {
   for (const ord of demoOrders) {
     statements.push(`
       INSERT OR IGNORE INTO orders (
-        id, order_code, tracking_token, customer_phone, customer_name, customer_email,
+        id, order_code, tracking_token, customer_phone, customer_name, customer_email, customer_note,
         photo_spec_code, background_color, quantity, unit_price, total_price,
         status, revision_count, max_revisions, delivery_mode, approved_version_id,
         disclaimer_accepted_at, payment_confirmed_at, payment_confirmed_by, expires_at,
         created_at, updated_at
       ) VALUES (
         ${sqlStr(ord.id)}, ${sqlStr(ord.orderCode)}, ${sqlStr(ord.trackingToken)},
-        ${sqlStr(ord.customerPhone)}, ${sqlStr(ord.customerName)}, ${sqlStr(ord.customerEmail)},
+        ${sqlStr(ord.customerPhone)}, ${sqlStr(ord.customerName)}, ${sqlStr(ord.customerEmail)}, ${sqlStr(ord.customerNote)},
         ${sqlStr(ord.photoSpecCode)}, ${sqlStr(ord.backgroundColor)},
         ${ord.quantity}, ${ord.unitPrice}, ${ord.totalPrice},
         ${sqlStr(ord.status)}, ${ord.revisionCount}, ${ord.maxRevisions},

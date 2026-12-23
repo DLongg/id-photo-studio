@@ -40,6 +40,27 @@ import { AppError } from "../lib/errors.js";
 import { generateId } from "../lib/id.js";
 
 const SHOP_SETTINGS_KEY = "shop";
+const ORDER_CODE_SEQ_KEY = "order_code_seq";
+const ORDER_CODE_START = 100;
+
+export async function allocateNextOrderCode(db: Database, nowIso: string): Promise<string> {
+  const row = await db.get<{ nextCode: number }>(sql`
+    INSERT INTO shop_settings (key, value_json, updated_at)
+    VALUES (${ORDER_CODE_SEQ_KEY}, CAST(MAX(${ORDER_CODE_START}, COALESCE((
+      SELECT MAX(CAST(order_code AS INTEGER)) + 1 FROM orders
+      WHERE order_code GLOB '[0-9]*' AND order_code NOT GLOB '*[^0-9]*'
+    ), ${ORDER_CODE_START})) AS TEXT), ${nowIso})
+    ON CONFLICT(key) DO UPDATE SET
+      value_json = CAST(MAX(COALESCE(CAST(shop_settings.value_json AS INTEGER), ${ORDER_CODE_START - 1}) + 1,
+        CAST(excluded.value_json AS INTEGER)) AS TEXT),
+      updated_at = excluded.updated_at
+    RETURNING CAST(value_json AS INTEGER) AS nextCode
+  `);
+  if (!row || !Number.isInteger(row.nextCode) || row.nextCode < ORDER_CODE_START) {
+    throw new AppError(500, "ORDER_CODE_GENERATION_FAILED", "Không thể tạo mã đơn hàng. Vui lòng thử lại.");
+  }
+  return String(row.nextCode);
+}
 
 export interface OrderReviewWithStaff extends OrderReviewRow {
   staffDisplayName: string | null;
@@ -57,7 +78,8 @@ export interface CreateOrderInput {
   orderCode: string;
   trackingToken: string;
   customerPhone: string;
-  customerName: string | null;
+  customerName: string;
+  customerNote: string | null;
   customerEmail: string | null;
   photoSpecCode: string;
   backgroundColor: BackgroundColor;
@@ -172,7 +194,8 @@ export async function getShopSettings(db: Database): Promise<ShopSettings> {
 
   try {
     const parsed = JSON.parse(rows[0].valueJson) as ShopSettings;
-    return parsed;
+    // Older rows did not configure Facebook. Keep it hidden rather than exposing a demo contact.
+    return { ...DEFAULT_SHOP_SETTINGS, ...parsed, facebookUrl: parsed.facebookUrl ?? "" };
   } catch {
     return DEFAULT_SHOP_SETTINGS;
   }
@@ -310,6 +333,7 @@ export async function createOrderWithV1(
       trackingToken: input.trackingToken,
       customerPhone: input.customerPhone,
       customerName: input.customerName,
+      customerNote: input.customerNote,
       customerEmail: input.customerEmail,
       photoSpecCode: input.photoSpecCode,
       backgroundColor: input.backgroundColor,

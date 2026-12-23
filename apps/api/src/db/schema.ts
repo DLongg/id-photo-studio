@@ -31,6 +31,7 @@ export const orders = sqliteTable(
     customerPhone: text("customer_phone").notNull(),
     customerName: text("customer_name"),
     customerEmail: text("customer_email"),
+    customerNote: text("customer_note"),
     photoSpecCode: text("photo_spec_code").notNull(),
     backgroundColor: text("background_color").notNull(),
     quantity: integer("quantity").notNull(),

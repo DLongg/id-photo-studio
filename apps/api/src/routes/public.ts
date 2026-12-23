@@ -35,6 +35,7 @@ publicRoutes.get("/public/config", async (c) => {
     openHours: settings.openHours,
     phone: settings.phone,
     zaloUrl: settings.zaloUrl,
+    facebookUrl: settings.facebookUrl,
     holdDays: settings.holdDays,
     maxRevisions: settings.maxRevisions,
     photoSpecs: settings.photoSpecs,

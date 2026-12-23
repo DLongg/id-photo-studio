@@ -17,6 +17,7 @@ import { createDb } from "../db/client.js";
 import {
   createOrderWithV1,
   ensureNotExpired,
+  allocateNextOrderCode,
   findOrderByCode,
   getOrderBundleById,
   getOrderPhotoVersions,
@@ -32,7 +33,6 @@ import { conditionalRead } from "../lib/conditional-read.js";
 import { AppError } from "../lib/errors.js";
 import {
   generateId,
-  generateOrderCode,
   generateTrackingToken,
 } from "../lib/id.js";
 import { dispatchNotification, type WaitUntilContext } from "../lib/notify.js";
@@ -211,6 +211,7 @@ orderRoutes.post("/orders", limitUpload, async (c) => {
   const parsed = createOrderFieldsSchema.safeParse({
     customerPhone: getFormString(formData, "customerPhone"),
     customerName: getFormString(formData, "customerName"),
+    customerNote: getFormString(formData, "customerNote"),
     customerEmail: getFormString(formData, "customerEmail"),
     photoSpecCode: getFormString(formData, "photoSpecCode"),
     backgroundColor: getFormString(formData, "backgroundColor"),
@@ -272,14 +273,15 @@ orderRoutes.post("/orders", limitUpload, async (c) => {
   let createdOrderCode: string | null = null;
   try {
     for (let attempt = 0; attempt < 5; attempt++) {
-      const candidateCode = generateOrderCode(now);
+      const candidateCode = await allocateNextOrderCode(db, nowIso);
       try {
         await createOrderWithV1(db, {
           id: orderId,
           orderCode: candidateCode,
           trackingToken,
           customerPhone: input.customerPhone,
-          customerName: input.customerName ?? null,
+          customerName: input.customerName,
+          customerNote: input.customerNote || null,
           customerEmail: input.customerEmail ?? null,
           photoSpecCode: spec.code,
           backgroundColor: input.backgroundColor,

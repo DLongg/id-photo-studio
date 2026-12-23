@@ -78,6 +78,7 @@ export function buildShopPickupInfo(settings: ShopSettings): ShopPickupInfo {
     openHours: settings.openHours,
     phone: settings.phone,
     zaloUrl: settings.zaloUrl,
+    facebookUrl: settings.facebookUrl,
   };
 }
 
@@ -166,6 +167,7 @@ export async function toOrderDetailDTO(
   const dto: OrderDetailDTO = {
     orderCode: order.orderCode,
     customerName: order.customerName,
+    customerNote: order.customerNote,
     customerPhoneMasked: maskPhone(order.customerPhone),
     photoSpecCode: order.photoSpecCode,
     photoSpecLabel: matchedSpec?.label ?? order.photoSpecCode,
@@ -226,6 +228,7 @@ export async function toOrderSummaryDTO(
     id: order.id,
     orderCode: order.orderCode,
     customerName: order.customerName,
+    customerNote: order.customerNote,
     customerPhoneMasked: maskPhone(order.customerPhone),
     photoSpecCode: order.photoSpecCode,
     photoSpecLabel: matchedSpec?.label ?? order.photoSpecCode,
