@@ -74,6 +74,7 @@ export interface ShopSettings {
   openHours: string;
   phone: string;
   zaloUrl: string;
+  facebookUrl: string;
   bankCode: string;
   bankName: string;
   bankAccountNo: string;
@@ -90,6 +91,7 @@ export interface ShopPickupInfo {
   openHours: string;
   phone: string;
   zaloUrl: string;
+  facebookUrl: string;
 }
 
 export interface VietQrInfo {
@@ -152,6 +154,7 @@ export interface OrderSummaryDTO {
   id: string;
   orderCode: string;
   customerName: string | null;
+  customerNote: string | null;
   customerPhoneMasked: string;
   photoSpecCode: string;
   photoSpecLabel: string;
@@ -175,6 +178,7 @@ export interface OrderDetailDTO {
   orderCode: string;
   trackingToken?: string;
   customerName: string | null;
+  customerNote: string | null;
   customerPhone?: string;
   customerPhoneMasked: string;
   customerEmail?: string | null;
@@ -210,6 +214,7 @@ export interface PublicConfigDTO {
   openHours: string;
   phone: string;
   zaloUrl: string;
+  facebookUrl: string;
   holdDays: number;
   maxRevisions: number;
   photoSpecs: PhotoSpec[];

@@ -73,12 +73,8 @@ export const createOrderFieldsSchema = z.object({
     .refine((value) => /^0\d{8,10}$/.test(value), {
       message: 'Số điện thoại không hợp lệ (cần 9–11 chữ số, bắt đầu bằng 0 hoặc +84).',
     }),
-  customerName: z
-    .string()
-    .trim()
-    .max(100)
-    .optional()
-    .transform((value) => (value && value.length > 0 ? value : undefined)),
+  customerName: z.string().trim().min(1, 'Vui lòng nhập họ tên.').max(120),
+  customerNote: z.string().trim().max(500).optional().default(''),
   customerEmail: z
     .string()
     .trim()
@@ -184,6 +180,15 @@ export const shopSettingsSchema = z
         (value) => value === '' || /^https?:\/\//i.test(value),
         'Liên kết Zalo phải bắt đầu bằng http:// hoặc https://',
       ),
+    facebookUrl: z.string().trim().max(300).refine((value) => {
+      if (!value) return true;
+      try {
+        const url = new URL(value);
+        return url.protocol === 'https:' || url.protocol === 'http:';
+      } catch {
+        return false;
+      }
+    }, 'Link Facebook phải là URL http:// hoặc https:// hợp lệ.').default(''),
     bankCode: z.string().trim().max(20),
     bankName: z.string().trim().max(100),
     bankAccountNo: z.string().trim().max(40),

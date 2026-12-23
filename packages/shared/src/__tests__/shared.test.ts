@@ -37,7 +37,7 @@ import type { IssueTagCode, OrderStatus } from '../index.js';
 describe('constants', () => {
   it('contains exact required Vietnamese copy from product spec', () => {
     expect(FACE_LOCK_SENTENCE).toBe(
-      'Giữ nguyên đường nét khuôn mặt tự nhiên giống người thật, không làm biến dạng khuôn mặt.',
+      'Giữ nguyên các nét mặt tự nhiên, tránh chỉnh sửa quá đà làm thay đổi khuôn mặt để ảnh dễ được duyệt hồ sơ.',
     );
     expect(UPLOAD_GENTLE_HINT).toBe(
       'Bạn có thể tự chỉnh ảnh theo ý muốn trước khi tải lên — tiệm sẽ kiểm tra giúp bạn về độ nét, ánh sáng, màu sắc, tỉ lệ và quy chuẩn khung hình để đảm bảo ảnh in ra chuẩn đẹp nhất.',
@@ -181,9 +181,12 @@ describe('buildPhotoPrompt', () => {
       backgroundColor: 'BLUE',
     });
     expect(result.targetAspectRatio).toBe('3:4');
-    expect(result.prompt).toContain('30×40mm');
+    expect(result.prompt).toContain('Ảnh 3×4');
+    expect(result.prompt).toContain('30×40 mm');
     expect(result.prompt).toContain('3:4');
     expect(result.prompt).toContain('xanh dương');
+    expect(result.prompt.split('\n\n')).toHaveLength(2);
+    expect(result.prompt).not.toMatch(/giống người thật|biến dạng/iu);
     expect(result.prompt.endsWith(FACE_LOCK_SENTENCE)).toBe(true);
   });
 
@@ -200,11 +203,11 @@ describe('buildPhotoPrompt', () => {
       spec: spec3x4,
       backgroundColor: 'ORIGINAL',
     });
-    expect(originalResult.prompt).toContain('theo file gốc');
+    expect(originalResult.prompt).toContain('giữ nguyên màu nền theo ảnh gốc');
     expect(originalResult.prompt.endsWith(FACE_LOCK_SENTENCE)).toBe(true);
   });
 
-  it('includes all 8 issue tags in table order, deduplicates, and places staffComment before face lock', () => {
+  it('lists each unique issue as studio advice in table order, followed by the staff comment and face lock', () => {
     const reversedTags: IssueTagCode[] = [
       'OVER_EDITED',
       'UNSUITABLE_ATTIRE',
@@ -227,6 +230,15 @@ describe('buildPhotoPrompt', () => {
       ],
       staffComment: 'Chừa thêm khoảng trống trên đỉnh đầu',
     });
+
+    const [opening, bulletList, note, faceLock] = result.prompt.split('\n\n');
+    expect(opening).toContain('Bạn dùng nền trắng trơn, đều màu');
+    expect(bulletList.split('\n')).toEqual(
+      ISSUE_TAG_DEFINITIONS.map(({ promptSnippet }) => `- ${promptSnippet}`),
+    );
+    expect(note).toBe('Tiệm nhắn thêm: Chừa thêm khoảng trống trên đỉnh đầu.');
+    expect(faceLock).toBe(FACE_LOCK_SENTENCE);
+    expect(result.prompt).not.toMatch(/\b(?:AI|prompt|ChatGPT)\b|trí tuệ nhân tạo/iu);
 
     let previousIndex = -1;
     for (const def of ISSUE_TAG_DEFINITIONS) {
@@ -287,6 +299,18 @@ describe('vietqr & phone helpers', () => {
 });
 
 describe('zod schemas', () => {
+  it('requires a nonblank name and permits a trimmed note up to 500 characters', () => {
+    const fields = { customerPhone: '0901234567', photoSpecCode: '3X4',
+      backgroundColor: 'WHITE', quantity: '1', width: '600', height: '800' };
+    expect(createOrderFieldsSchema.safeParse(fields).success).toBe(false);
+    expect(createOrderFieldsSchema.safeParse({ ...fields, customerName: '   ' }).success).toBe(false);
+    const named = { ...fields, customerName: 'Test Name' };
+    expect(createOrderFieldsSchema.parse(named).customerNote).toBe('');
+    expect(createOrderFieldsSchema.parse({ ...named, customerNote: '  Call after 6 pm  ' }).customerNote).toBe('Call after 6 pm');
+    expect(createOrderFieldsSchema.safeParse({ ...named, customerNote: 'x'.repeat(500) }).success).toBe(true);
+    expect(createOrderFieldsSchema.safeParse({ ...named, customerNote: 'x'.repeat(501) }).success).toBe(false);
+  });
+
   it('validates createOrderFieldsSchema with phone normalization and coercion', () => {
     const parsed = createOrderFieldsSchema.parse({
       customerPhone: '+84 901 234 567',
@@ -310,6 +334,7 @@ describe('zod schemas', () => {
     expect(
       createOrderFieldsSchema.safeParse({
         customerPhone: '12345',
+        customerName: 'Test Name',
         photoSpecCode: '3X4',
         backgroundColor: 'WHITE',
         quantity: 1,
@@ -407,6 +432,17 @@ describe('zod schemas', () => {
         transactionId: 'tx-123',
       }).success,
     ).toBe(true);
+  });
+
+  it('supports optional Facebook and Messenger links in shop settings', () => {
+    const { facebookUrl: sample, ...legacySettings } = DEFAULT_SHOP_SETTINGS;
+    expect(sample).toBe('https://facebook.com/idphotostudio.demo');
+    expect(shopSettingsSchema.parse(legacySettings).facebookUrl).toBe('');
+    expect(shopSettingsSchema.parse({ ...legacySettings, facebookUrl: '  https://m.me/demo  ' }).facebookUrl).toBe('https://m.me/demo');
+    expect(shopSettingsSchema.parse({ ...legacySettings, facebookUrl: '   ' }).facebookUrl).toBe('');
+    for (const facebookUrl of ['https://', 'javascript:alert(1)', 'https://facebook.com/' + 'a'.repeat(300)]) {
+      expect(shopSettingsSchema.safeParse({ ...legacySettings, facebookUrl }).success).toBe(false);
+    }
   });
 
   it('validates shopSettingsSchema and rejects duplicate photoSpec codes', () => {

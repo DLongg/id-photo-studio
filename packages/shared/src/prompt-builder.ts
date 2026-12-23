@@ -34,10 +34,11 @@ export function buildPhotoPrompt(
   const targetAspectRatio = `${spec.ratioWidth}:${spec.ratioHeight}`;
   const effectiveBg = spec.requiredBg ?? backgroundColor;
 
-  const opening =
+  const framing = `Với mẫu ${spec.label}, bạn căn khung ${spec.widthMm}×${spec.heightMm} mm, tỉ lệ ${targetAspectRatio}.`;
+  const backgroundAdvice =
     effectiveBg === 'ORIGINAL'
-      ? `Chỉnh ảnh thẻ quy cách ${spec.label} (${spec.widthMm}×${spec.heightMm}mm, tỉ lệ ${targetAspectRatio}), giữ nguyên màu phông nền theo file gốc.`
-      : `Chỉnh ảnh thẻ quy cách ${spec.label} (${spec.widthMm}×${spec.heightMm}mm, tỉ lệ ${targetAspectRatio}), phông nền màu ${BACKGROUND_COLOR_LABELS[effectiveBg].toLowerCase()} trơn đều.`;
+      ? 'Bạn giữ nguyên màu nền theo ảnh gốc nhé.'
+      : `Bạn dùng nền ${BACKGROUND_COLOR_LABELS[effectiveBg].toLowerCase()} trơn, đều màu nhé.`;
 
   const tagSet = new Set<IssueTagCode>();
   if (issueTags) {
@@ -51,12 +52,12 @@ export function buildPhotoPrompt(
     }
   }
 
-  const parts: string[] = [opening];
-
-  for (const definition of ISSUE_TAG_DEFINITIONS) {
-    if (tagSet.has(definition.code)) {
-      parts.push(definition.promptSnippet);
-    }
+  const parts = [`${framing} ${backgroundAdvice}`];
+  const tips = ISSUE_TAG_DEFINITIONS.filter(({ code }) => tagSet.has(code)).map(
+    ({ promptSnippet }) => `- ${promptSnippet}`,
+  );
+  if (tips.length > 0) {
+    parts.push(tips.join('\n'));
   }
 
   const trimmedComment = staffComment?.trim();
@@ -64,13 +65,13 @@ export function buildPhotoPrompt(
     const punctuated = /[.!?…]$/.test(trimmedComment)
       ? trimmedComment
       : `${trimmedComment}.`;
-    parts.push(`Lưu ý thêm từ thợ ảnh: ${punctuated}`);
+    parts.push(`Tiệm nhắn thêm: ${punctuated}`);
   }
 
   parts.push(FACE_LOCK_SENTENCE);
 
   return {
     targetAspectRatio,
-    prompt: parts.join(' '),
+    prompt: parts.join('\n\n'),
   };
 }

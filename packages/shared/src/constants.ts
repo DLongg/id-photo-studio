@@ -6,7 +6,7 @@ import type {
 } from './types.js';
 
 export const FACE_LOCK_SENTENCE =
-  'Giữ nguyên đường nét khuôn mặt tự nhiên giống người thật, không làm biến dạng khuôn mặt.';
+  'Giữ nguyên các nét mặt tự nhiên, tránh chỉnh sửa quá đà làm thay đổi khuôn mặt để ảnh dễ được duyệt hồ sơ.';
 
 export const UPLOAD_GENTLE_HINT =
   'Bạn có thể tự chỉnh ảnh theo ý muốn trước khi tải lên — tiệm sẽ kiểm tra giúp bạn về độ nét, ánh sáng, màu sắc, tỉ lệ và quy chuẩn khung hình để đảm bảo ảnh in ra chuẩn đẹp nhất.';
@@ -44,48 +44,48 @@ export const ISSUE_TAG_DEFINITIONS: readonly IssueTagDefinition[] = [
     code: 'LOW_RESOLUTION',
     label: 'Ảnh mờ / độ phân giải thấp',
     promptSnippet:
-      'Ưu tiên dùng ảnh nguồn rõ nét hơn, tránh làm nét quá mức hoặc phóng to ảnh mờ.',
+      'Bạn nên gửi ảnh gốc rõ nét hơn. Tránh phóng to ảnh mờ hoặc tăng độ nét quá tay.',
   },
   {
     code: 'BAD_LIGHTING',
     label: 'Thiếu sáng / ngược sáng / đổ bóng mặt',
     promptSnippet:
-      'Cân bằng sáng đều trên khuôn mặt, giảm bóng gắt và giữ màu da tự nhiên.',
+      'Nếu chụp lại, bạn nên chọn chỗ có ánh sáng chiếu đều lên mặt. Nếu chỉ chỉnh sáng, hãy giữ màu da tự nhiên và tránh để bóng quá đậm.',
   },
   {
     code: 'UNEVEN_BACKGROUND',
     label: 'Nền không đều / lem viền tóc',
     promptSnippet:
-      'Làm nền đều màu, giữ viền tóc tự nhiên và tránh lem nền.',
+      'Nếu nền bị loang màu hoặc lem vào tóc, bạn có thể chụp lại trước nền trơn. Nếu chỉnh nền, nhớ giữ viền tóc tự nhiên.',
   },
   {
     code: 'WRONG_ASPECT_RATIO',
     label: 'Sai tỉ lệ / bố cục quá sát hoặc quá xa',
     promptSnippet:
-      'Cắt khung đúng tỉ lệ đích, cân đối khoảng trống quanh đầu và vai.',
+      'Bạn căn lại khung theo tỉ lệ trên, chừa khoảng trống vừa phải quanh đầu và hai vai.',
   },
   {
     code: 'TILTED_POSE',
     label: 'Nghiêng đầu / lệch vai',
     promptSnippet:
-      'Ưu tiên chụp lại với đầu và vai cân đối, nhìn thẳng ống kính.',
+      'Bạn nên chụp lại, giữ đầu thẳng, hai vai ngang và nhìn vào ống kính.',
   },
   {
     code: 'COVERED_EARS_FOREHEAD',
     label: 'Tóc che tai hoặc trán',
-    promptSnippet: 'Vén tóc để lộ tai và trán khi chụp lại.',
+    promptSnippet: 'Khi chụp lại, bạn vén tóc để thấy rõ hai tai và trán nhé.',
   },
   {
     code: 'UNSUITABLE_ATTIRE',
     label: 'Trang phục chưa phù hợp',
     promptSnippet:
-      'Ưu tiên trang phục gọn gàng theo yêu cầu hồ sơ; chụp lại nếu cần.',
+      'Bạn nên mặc áo gọn gàng và kiểm tra yêu cầu của nơi nhận hồ sơ trước khi chụp lại.',
   },
   {
     code: 'OVER_EDITED',
     label: 'Chỉnh sửa quá mức',
     promptSnippet:
-      'Giảm làm mịn, bộ lọc và các hiệu ứng làm thay đổi nét mặt.',
+      'Bạn nên giảm làm mịn da và bỏ các bộ lọc làm thay đổi đường nét khuôn mặt.',
   },
 ];
 
@@ -159,6 +159,7 @@ export const DEFAULT_SHOP_SETTINGS: ShopSettings = {
   openHours: '08:00 – 20:00 (Thứ 2 – Chủ nhật)',
   phone: '0901234567',
   zaloUrl: 'https://zalo.me/0901234567',
+  facebookUrl: 'https://facebook.com/idphotostudio.demo',
   bankCode: 'MB',
   bankName: 'MB Bank',
   bankAccountNo: '0123456789',
