@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react';
+import { MessageSquareText } from 'lucide-react';
 import { CopyButton } from './CopyButton';
 
 interface PromptBoxProps {
@@ -9,7 +9,7 @@ interface PromptBoxProps {
 }
 
 export function PromptBox({
-  title = 'Gợi ý sửa nhanh',
+  title = 'Hướng dẫn chỉnh ảnh',
   targetAspectRatio,
   prompt,
   className = '',
@@ -22,7 +22,7 @@ export function PromptBox({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-[#0D7A6F]" />
+          <MessageSquareText className="h-4 w-4 text-[#0D7A6F]" />
           <h3 className="text-sm font-bold text-[#111827]">{title}</h3>
           {targetAspectRatio && (
             <span className="rounded-full bg-white/80 px-2 py-0.5 text-xs font-semibold text-[#0D7A6F] border border-[#0D7A6F]/20">

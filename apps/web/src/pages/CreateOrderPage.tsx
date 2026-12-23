@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import {
   DEFAULT_PHOTO_SPECS,
   DEFAULT_SHOP_SETTINGS,
-  QUICK_CAPTURE_TIPS,
   UPLOAD_GENTLE_HINT,
   type BackgroundColor,
   type PhotoSpec,
@@ -12,9 +11,7 @@ import {
 import {
   AlertCircle,
   ArrowRight,
-  Check,
   ChevronDown,
-  ChevronRight,
   ChevronUp,
   Info,
   Loader2,
@@ -31,11 +28,22 @@ import {
 } from '../lib/api';
 import { evaluatePhotoWarnings, type AnalyzedPhoto } from '../lib/image-tools';
 import { formatSpecShort, formatVnd } from '../lib/format';
-import { PublicLayout } from '../components/PublicLayout';
+import { PublicLayout, SupportTrigger, hasSocialSupport } from '../components/PublicLayout';
 import { PhotoDropzone } from '../components/PhotoDropzone';
+import { PhotoCaptureGuide } from '../components/PhotoCaptureGuide';
 import { useToast } from '../components/Toast';
 
 const PRIMARY_SPEC_CODES = ['3X4', '4X6', '2X3'];
+const NOTE_MAX_LENGTH = 500;
+const NOTE_SUGGESTIONS = ['Gọi ngoài giờ hành chính', 'Liên hệ qua Zalo', 'Nhắn tin trước khi gọi'];
+
+function toggleNoteSuggestion(note: string, suggestion: string): string {
+  const lines = note.split('\n');
+  const base = note.trimEnd();
+  return lines.some((line) => line.trim() === suggestion)
+    ? lines.filter((line) => line.trim() !== suggestion).join('\n')
+    : `${base}${base ? '\n' : ''}${suggestion}`;
+}
 
 const BG_OPTIONS: Array<{
   code: BackgroundColor;
@@ -57,8 +65,6 @@ export function CreateOrderPage() {
 
   const [showTips, setShowTips] = useState(false);
   const [showGentleHint, setShowGentleHint] = useState(false);
-  const [showOtherSpecs, setShowOtherSpecs] = useState(false);
-  const [showOptionalContact, setShowOptionalContact] = useState(false);
 
   const [photo, setPhoto] = useState<AnalyzedPhoto | null>(null);
   const [specCode, setSpecCode] = useState<string>('3X4');
@@ -66,7 +72,7 @@ export function CreateOrderPage() {
   const [quantity, setQuantity] = useState<number>(1);
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerName, setCustomerName] = useState('');
-  const [customerEmail, setCustomerEmail] = useState('');
+  const [customerNote, setCustomerNote] = useState('');
 
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -107,11 +113,6 @@ export function CreateOrderPage() {
     ? config.photoSpecs
     : DEFAULT_PHOTO_SPECS;
 
-  const selectedSpec = useMemo(
-    () => photoSpecs.find((s) => s.code === specCode) || photoSpecs[0],
-    [photoSpecs, specCode]
-  );
-
   const primarySpecs = useMemo(() => {
     const matched = PRIMARY_SPEC_CODES.map((code) => photoSpecs.find((s) => s.code === code)).filter(
       (s): s is PhotoSpec => Boolean(s)
@@ -119,12 +120,7 @@ export function CreateOrderPage() {
     return matched.length > 0 ? matched : photoSpecs.slice(0, 3);
   }, [photoSpecs]);
 
-  const otherSpecs = useMemo(
-    () => photoSpecs.filter((s) => !primarySpecs.some((p) => p.code === s.code)),
-    [photoSpecs, primarySpecs]
-  );
-
-  const isOtherSelected = otherSpecs.some((s) => s.code === selectedSpec.code);
+  const selectedSpec = primarySpecs.find((spec) => spec.code === specCode) ?? primarySpecs[0];
   const effectiveBg: BackgroundColor = selectedSpec.requiredBg ?? backgroundColor;
 
   // Enforce required background color when switching spec
@@ -143,14 +139,20 @@ export function CreateOrderPage() {
 
   const totalPrice = selectedSpec.unitPrice * quantity;
   const shopName = config?.shopName || DEFAULT_SHOP_SETTINGS.shopName;
-  const tips = config?.quickCaptureTips?.length ? config.quickCaptureTips : QUICK_CAPTURE_TIPS;
   const gentleHint = config?.uploadGentleHint || UPLOAD_GENTLE_HINT;
+  const showSupport = hasSocialSupport(config);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setFormError(null);
 
     if (submitting || !config?.photoSpecs.length) return;
+
+    const cleanedName = customerName.trim();
+    if (!cleanedName) {
+      setFormError('Vui lòng nhập họ tên.');
+      return;
+    }
 
     if (!photoWithCurrentWarnings) {
       setFormError('Vui lòng chọn ảnh thẻ cần in trước khi gửi.');
@@ -172,8 +174,8 @@ export function CreateOrderPage() {
         height: photoWithCurrentWarnings.height,
         clientWarnings: photoWithCurrentWarnings.warnings,
         customerPhone: cleanedPhone,
-        customerName: customerName.trim() || undefined,
-        customerEmail: customerEmail.trim() || undefined,
+        customerName: cleanedName,
+        customerNote: customerNote.trim() || undefined,
         photoSpecCode: selectedSpec.code,
         backgroundColor: effectiveBg,
         quantity,
@@ -205,7 +207,7 @@ export function CreateOrderPage() {
   }
 
   return (
-    <PublicLayout shopName={shopName} headerAction="track" wide hasStickyFooter>
+    <PublicLayout shopName={shopName} headerAction="track" wide hasStickyFooter support={config}>
       <form id="create-order-form" onSubmit={handleSubmit} className="space-y-5">
         {/* Hero heading */}
         <div className="space-y-1">
@@ -231,6 +233,7 @@ export function CreateOrderPage() {
             type="button"
             onClick={() => setShowTips((v) => !v)}
             aria-expanded={showTips}
+            aria-controls="photo-capture-guide"
             className="flex w-full items-center justify-between px-4 py-3 text-left transition hover:bg-[#FAF9F6]"
           >
             <span className="flex items-center gap-2.5 text-sm font-bold text-[#111827]">
@@ -244,20 +247,9 @@ export function CreateOrderPage() {
             )}
           </button>
 
-          {showTips && (
-            <div className="border-t border-[#E5E7EB] bg-[#FAF9F6]/60 px-4 py-3.5">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {tips.map((tip) => (
-                  <div key={tip} className="flex items-center gap-2 text-sm text-[#374151]">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EBF7F4] text-[#0D7A6F]">
-                      <Check className="h-3.5 w-3.5" />
-                    </span>
-                    <span>{tip}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          <div id="photo-capture-guide" hidden={!showTips}>
+            {showTips && <PhotoCaptureGuide backgroundColor={effectiveBg} />}
+          </div>
         </div>
 
         {/* Main responsive 2-column form on desktop, single column matching K1 on mobile */}
@@ -279,17 +271,25 @@ export function CreateOrderPage() {
               disabled={submitting}
             />
 
-            {/* Collapsible gentle hint */}
-            <div className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white">
+            <aside aria-label="Hỗ trợ chỉnh ảnh và lưu ý dịch vụ" className="overflow-hidden rounded-2xl border border-[#0D7A6F]/25 bg-white shadow-2xs">
+              {showSupport && (
+                <div className="flex flex-col gap-3 bg-[#EBF7F4] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-[#0B665C]">Không tiện tự chỉnh ảnh?</p>
+                    <p className="mt-0.5 text-sm leading-relaxed text-[#1F2937]">Nhắn trực tiếp cho tiệm để được hỗ trợ và báo giá riêng.</p>
+                  </div>
+                  <SupportTrigger label="Nhắn tiệm hỗ trợ" className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#0D7A6F] px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-[#0B665C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D7A6F]" />
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => setShowGentleHint((v) => !v)}
                 aria-expanded={showGentleHint}
-                className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left transition hover:bg-[#FAF9F6]"
+                className={`flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left transition hover:bg-[#FAF9F6] ${showSupport ? 'border-t border-[#0D7A6F]/15' : ''}`}
               >
                 <span className="flex items-center gap-2.5 text-sm font-medium text-[#374151]">
                   <Info className="h-4 w-4 shrink-0 text-[#4B5563]" />
-                  <span>Bạn có thể tự chỉnh ảnh trước khi gửi</span>
+                  <span>Bạn có thể tự chỉnh ảnh trước khi gửi · Lưu ý dịch vụ</span>
                 </span>
                 {showGentleHint ? (
                   <ChevronUp className="h-4 w-4 shrink-0 text-[#6B7280]" />
@@ -298,11 +298,12 @@ export function CreateOrderPage() {
                 )}
               </button>
               {showGentleHint && (
-                <div className="border-t border-[#E5E7EB] bg-[#FAF9F6]/70 px-4 py-3 text-sm leading-relaxed text-[#4B5563]">
-                  {gentleHint}
+                <div className="space-y-2 border-t border-[#E5E7EB] bg-[#FAF9F6]/70 px-4 py-3 text-sm leading-relaxed text-[#4B5563]">
+                  <p>{gentleHint}</p>
+                  <p className="text-xs text-[#6B7280]">Dịch vụ web dành cho ảnh có sẵn hoặc ảnh bạn tự chỉnh sửa. Bạn chịu trách nhiệm nếu chỉnh sửa làm thay đổi nét mặt.</p>
                 </div>
               )}
-            </div>
+            </aside>
           </section>
 
           {/* Right column: Print spec & contact */}
@@ -314,7 +315,7 @@ export function CreateOrderPage() {
               {/* Kích thước ảnh */}
               <div className="space-y-2">
                 <label className="block text-sm font-semibold text-[#111827]">Kích thước ảnh</label>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-3 gap-2">
                   {primarySpecs.map((spec) => {
                     const active = selectedSpec.code === spec.code;
                     return (
@@ -333,62 +334,7 @@ export function CreateOrderPage() {
                     );
                   })}
 
-                  {otherSpecs.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowOtherSpecs((v) => !v)}
-                      aria-expanded={showOtherSpecs || isOtherSelected}
-                      className={`flex items-center justify-center gap-0.5 rounded-xl border px-2 py-3 text-sm font-semibold transition ${
-                        isOtherSelected
-                          ? 'border-2 border-[#0D7A6F] bg-[#EBF7F4] text-[#0D7A6F]'
-                          : 'border-[#D1D5DB] bg-white text-[#111827] hover:border-[#0D7A6F]/50'
-                      }`}
-                    >
-                      <span>Khác</span>
-                      <ChevronRight
-                        className={`h-4 w-4 transition-transform ${
-                          showOtherSpecs || isOtherSelected ? 'rotate-90' : ''
-                        }`}
-                      />
-                    </button>
-                  )}
                 </div>
-
-                {(showOtherSpecs || isOtherSelected) && otherSpecs.length > 0 && (
-                  <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
-                    {otherSpecs.map((spec) => {
-                      const active = selectedSpec.code === spec.code;
-                      return (
-                        <button
-                          key={spec.code}
-                          type="button"
-                          onClick={() => setSpecCode(spec.code)}
-                          className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition ${
-                            active
-                              ? 'border-2 border-[#0D7A6F] bg-[#EBF7F4]'
-                              : 'border-[#D1D5DB] bg-white hover:border-[#0D7A6F]/50'
-                          }`}
-                        >
-                          <div>
-                            <p
-                              className={`text-sm font-bold ${
-                                active ? 'text-[#0D7A6F]' : 'text-[#111827]'
-                              }`}
-                            >
-                              {spec.label}
-                            </p>
-                            <p className="text-xs text-[#6B7280]">
-                              {spec.widthMm}×{spec.heightMm}mm · {spec.photosPerSheet} ảnh/vỉ
-                            </p>
-                          </div>
-                          <span className="text-sm font-bold text-[#111827]">
-                            {formatVnd(spec.unitPrice)}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
 
               {/* Màu nền */}
@@ -480,6 +426,23 @@ export function CreateOrderPage() {
               <h2 className="text-lg font-bold text-[#111827]">Thông tin nhận ảnh</h2>
 
               <div className="space-y-1.5">
+                <label htmlFor="customer-name" className="block text-sm font-semibold text-[#111827]">
+                  Họ tên <span className="text-rose-600" aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="customer-name"
+                  type="text"
+                  autoComplete="name"
+                  required
+                  maxLength={120}
+                  value={customerName}
+                  onChange={(e) => { setCustomerName(e.target.value); setFormError(null); }}
+                  placeholder="VD: Nguyễn Minh Anh"
+                  className="studio-input"
+                />
+              </div>
+
+              <div className="space-y-1.5">
                 <label htmlFor="customer-phone" className="block text-sm font-semibold text-[#111827]">
                   Số điện thoại <span className="text-rose-600">*</span>
                 </label>
@@ -502,52 +465,38 @@ export function CreateOrderPage() {
                 </div>
               </div>
 
-              <div className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white">
-                <button
-                  type="button"
-                  onClick={() => setShowOptionalContact((v) => !v)}
-                  aria-expanded={showOptionalContact}
-                  className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-medium text-[#374151] transition hover:bg-[#FAF9F6]"
-                >
-                  <span>Thêm tên hoặc email (không bắt buộc)</span>
-                  {showOptionalContact ? (
-                    <ChevronUp className="h-4 w-4 text-[#6B7280]" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4 text-[#6B7280]" />
-                  )}
-                </button>
-                {showOptionalContact && (
-                  <div className="space-y-3 border-t border-[#E5E7EB] p-4">
-                    <div className="space-y-1">
-                      <label htmlFor="customer-name" className="block text-xs font-semibold text-[#374151]">
-                        Họ tên
-                      </label>
-                      <input
-                        id="customer-name"
-                        type="text"
-                        autoComplete="name"
-                        value={customerName}
-                        onChange={(e) => setCustomerName(e.target.value)}
-                        placeholder="VD: Nguyễn Minh Anh"
-                        className="studio-input"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label htmlFor="customer-email" className="block text-xs font-semibold text-[#374151]">
-                        Email
-                      </label>
-                      <input
-                        id="customer-email"
-                        type="email"
-                        autoComplete="email"
-                        value={customerEmail}
-                        onChange={(e) => setCustomerEmail(e.target.value)}
-                        placeholder="email@example.com"
-                        className="studio-input"
-                      />
-                    </div>
-                  </div>
-                )}
+              <div className="space-y-2">
+                <label htmlFor="customer-note" className="block text-sm font-semibold text-[#111827]">Ghi chú (không bắt buộc)</label>
+                <textarea
+                  id="customer-note"
+                  rows={2}
+                  maxLength={NOTE_MAX_LENGTH}
+                  value={customerNote}
+                  onChange={(e) => setCustomerNote(e.target.value)}
+                  placeholder="VD: Gọi ngoài giờ hành chính, liên hệ qua Zalo, nhắn tin trước khi gọi..."
+                  className="studio-input resize-y"
+                />
+                <div role="group" aria-label="Gợi ý ghi chú" className="flex flex-wrap gap-2">
+                  {NOTE_SUGGESTIONS.map((suggestion) => {
+                    const selected = customerNote.split('\n').some((line) => line.trim() === suggestion);
+                    const fits = toggleNoteSuggestion(customerNote, suggestion).length <= NOTE_MAX_LENGTH;
+                    return (
+                      <button
+                        key={suggestion}
+                        type="button"
+                        aria-pressed={selected}
+                        disabled={!fits}
+                        onClick={() => setCustomerNote((note) => {
+                          const next = toggleNoteSuggestion(note, suggestion);
+                          return next.length <= NOTE_MAX_LENGTH ? next : note;
+                        })}
+                        className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold text-[#0D7A6F] disabled:opacity-50 ${selected ? 'border-[#0D7A6F] bg-[#EBF7F4]' : 'border-[#0D7A6F]/30 bg-white hover:bg-[#EBF7F4]'}`}
+                      >
+                        <span aria-hidden="true">{selected ? '✓' : '+'}</span>{suggestion}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </section>
 

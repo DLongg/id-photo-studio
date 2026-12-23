@@ -12,6 +12,7 @@ import {
   type PhotoSpec,
   type PhotoVersionDTO,
   type PublicConfigDTO,
+  type ShopPickupInfo,
 } from '@id-photo/shared';
 import {
   AlertCircle,
@@ -56,7 +57,7 @@ import {
   formatSpecShort,
   formatVnd,
 } from '../lib/format';
-import { PublicLayout } from '../components/PublicLayout';
+import { PublicLayout, SupportTrigger, hasSocialSupport } from '../components/PublicLayout';
 import { OrderStepper } from '../components/OrderStepper';
 import { CopyButton } from '../components/CopyButton';
 import { PromptBox } from '../components/PromptBox';
@@ -242,6 +243,7 @@ function CustomerOrder({ code, routeState }: { code: string; routeState: { creat
     openHours: config?.openHours || '',
     phone: config?.phone || '',
     zaloUrl: config?.zaloUrl || '',
+    facebookUrl: config?.facebookUrl || '',
   };
 
   const remainingRevisions = order ? Math.max(0, order.maxRevisions - order.revisionCount) : 0;
@@ -354,11 +356,11 @@ function CustomerOrder({ code, routeState }: { code: string; routeState: { creat
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(shopInfo.address)}`
     : null;
 
-  const contactHref = shopInfo.zaloUrl || (shopInfo.phone ? `tel:${shopInfo.phone}` : null);
 
   return (
     <PublicLayout
       shopName={shopInfo.shopName}
+      support={shopInfo}
       headerAction="track"
       hasStickyFooter={hasStickyFooter}
     >
@@ -521,6 +523,16 @@ function CustomerOrder({ code, routeState }: { code: string; routeState: { creat
             </div>
             <OrderStepper status={order.status} />
 
+            {order.customerNote?.trim() && (
+              <section aria-label="Ghi chú nhận ảnh" className="studio-card flex items-start gap-2.5 px-4 py-3 text-sm text-[#374151]">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#0D7A6F]" aria-hidden="true" />
+                <div className="min-w-0 space-y-1">
+                  <h2 className="font-bold text-[#111827]">Ghi chú nhận ảnh</h2>
+                  <p className="whitespace-pre-wrap break-words">{order.customerNote}</p>
+                </div>
+              </section>
+            )}
+
             {/* ================= STATUS: PENDING_REVIEW ================= */}
             {order.status === 'PENDING_REVIEW' && (
               <div className="space-y-4">
@@ -607,7 +619,7 @@ function CustomerOrder({ code, routeState }: { code: string; routeState: { creat
 
                     {latestReview.generatedPrompt && (
                       <PromptBox
-                        title="Gợi ý sửa nhanh"
+                        title="Hướng dẫn chỉnh ảnh từ tiệm"
                         targetAspectRatio={`${resolvedSpec.ratioWidth}:${resolvedSpec.ratioHeight}`}
                         prompt={latestReview.generatedPrompt}
                       />
@@ -634,23 +646,22 @@ function CustomerOrder({ code, routeState }: { code: string; routeState: { creat
                     <p className="mt-1">
                       Vui lòng liên hệ tiệm để được hỗ trợ trực tiếp hoặc tạo đơn mới.
                     </p>
-                    {contactHref && (
-                      <a
-                        href={contactHref}
-                        target={contactHref.startsWith('http') ? '_blank' : undefined}
-                        rel={contactHref.startsWith('http') ? 'noreferrer' : undefined}
-                        className="mt-2.5 inline-flex items-center gap-1.5 font-bold text-[#0D7A6F] underline underline-offset-4"
-                      >
-                        <Phone className="h-4 w-4" />
-                        <span>Liên hệ tiệm {shopInfo.phone ? `(${shopInfo.phone})` : ''}</span>
-                      </a>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
+                   </div>
+                 )}
+                 {(hasSocialSupport(shopInfo) || shopInfo.phone) && (
+                   <aside aria-label="Hỗ trợ chỉnh ảnh" className="space-y-2 rounded-2xl border border-[#0D7A6F]/20 bg-[#EBF7F4] p-3 text-sm text-slate-700">
+                     <p><strong>Không tiện tự sửa?</strong> {hasSocialSupport(shopInfo) ? 'Nhắn trực tiếp cho tiệm' : 'Gọi cho tiệm'} và cung cấp mã đơn để được hỗ trợ.</p>
+                     <div className="flex flex-wrap items-center gap-3">
+                       <SupportTrigger label="Nhờ tiệm hỗ trợ" />
+                       {shopInfo.phone && !hasSocialSupport(shopInfo) && <a href={`tel:${shopInfo.phone}`} className="font-semibold text-[#0D7A6F] underline underline-offset-4">Gọi {shopInfo.phone}</a>}
+                       <CopyButton value={order.orderCode} label="Sao chép mã đơn" />
+                     </div>
+                   </aside>
+                 )}
+               </div>
+             )}
 
-            {/* ================= STATUS: APPROVED_WAITING_CONFIRM (K4) ================= */}
+             {/* ================= STATUS: APPROVED_WAITING_CONFIRM (K4) ================= */}
             {order.status === 'APPROVED_WAITING_CONFIRM' && (
               <div className="space-y-5">
                 <div className="flex items-start gap-3 rounded-2xl border border-[#0D7A6F]/25 bg-[#EBF7F4] px-4 py-3.5 text-[#0B5D54]">
@@ -887,7 +898,7 @@ function CustomerOrder({ code, routeState }: { code: string; routeState: { creat
                   />
                 )}
 
-                <ShopAddressCard shopInfo={shopInfo} contactHref={contactHref} />
+                <ShopAddressCard shopInfo={shopInfo} />
               </div>
             )}
 
@@ -930,7 +941,7 @@ function CustomerOrder({ code, routeState }: { code: string; routeState: { creat
                   </div>
                 </div>
 
-                <ShopAddressCard shopInfo={shopInfo} contactHref={contactHref} />
+                <ShopAddressCard shopInfo={shopInfo} />
 
                 {approvedVersion && (
                   <PhotoSummaryCard
@@ -974,7 +985,7 @@ function CustomerOrder({ code, routeState }: { code: string; routeState: { creat
                   />
                 )}
 
-                <ShopAddressCard shopInfo={shopInfo} contactHref={contactHref} />
+                <ShopAddressCard shopInfo={shopInfo} />
               </div>
             )}
 
@@ -993,7 +1004,7 @@ function CustomerOrder({ code, routeState }: { code: string; routeState: { creat
                   </div>
                 </div>
 
-                <ShopAddressCard shopInfo={shopInfo} contactHref={contactHref} />
+                <ShopAddressCard shopInfo={shopInfo} />
 
                 {approvedVersion && (
                   <PhotoSummaryCard
@@ -1411,19 +1422,7 @@ function PhotoSummaryCard({
   );
 }
 
-function ShopAddressCard({
-  shopInfo,
-  contactHref,
-}: {
-  shopInfo: {
-    shopName: string;
-    address: string;
-    openHours: string;
-    phone: string;
-    zaloUrl: string;
-  };
-  contactHref: string | null;
-}) {
+function ShopAddressCard({ shopInfo }: { shopInfo: ShopPickupInfo }) {
   return (
     <section className="space-y-2.5">
       <h2 className="text-lg font-bold text-[#111827]">Địa chỉ nhận ảnh</h2>
@@ -1444,20 +1443,8 @@ function ShopAddressCard({
         {shopInfo.phone && (
           <p className="flex items-start gap-2.5">
             <Phone className="mt-0.5 h-4 w-4 shrink-0 text-[#4B5563]" />
-            <span>{shopInfo.phone}</span>
+            <a href={`tel:${shopInfo.phone}`} className="font-medium text-[#0D7A6F] underline underline-offset-4">{shopInfo.phone}</a>
           </p>
-        )}
-        {contactHref && (
-          <div className="pt-1">
-            <a
-              href={contactHref}
-              target={contactHref.startsWith('http') ? '_blank' : undefined}
-              rel={contactHref.startsWith('http') ? 'noreferrer' : undefined}
-              className="font-semibold text-[#0D7A6F] underline underline-offset-4 hover:text-[#0B665C]"
-            >
-              Liên hệ tiệm
-            </a>
-          </div>
         )}
       </div>
     </section>

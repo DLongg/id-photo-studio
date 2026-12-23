@@ -219,8 +219,8 @@ export interface CreateOrderPayload {
   height: number;
   clientWarnings: ClientPhotoWarning[];
   customerPhone: string;
-  customerName?: string;
-  customerEmail?: string;
+  customerName: string;
+  customerNote?: string;
   photoSpecCode: string;
   backgroundColor: BackgroundColor;
   quantity: number;
@@ -234,12 +234,9 @@ export function createOrder(payload: CreateOrderPayload): Promise<CreateOrderRes
   form.append('height', String(payload.height));
   form.append('clientWarningsJson', JSON.stringify(payload.clientWarnings));
   form.append('customerPhone', payload.customerPhone.trim());
-  if (payload.customerName?.trim()) {
-    form.append('customerName', payload.customerName.trim());
-  }
-  if (payload.customerEmail?.trim()) {
-    form.append('customerEmail', payload.customerEmail.trim());
-  }
+  form.append('customerName', payload.customerName.trim());
+  const note = payload.customerNote?.trim();
+  if (note) form.append('customerNote', note);
   form.append('photoSpecCode', payload.photoSpecCode);
   form.append('backgroundColor', payload.backgroundColor);
   form.append('quantity', String(payload.quantity));

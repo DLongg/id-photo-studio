@@ -192,7 +192,7 @@ export function PhotoDropzone({
       {promptResult && (
         <div className="space-y-1.5">
           <PromptBox
-            title="Gợi ý chỉnh ảnh nhanh (tuỳ chọn)"
+            title="Gợi ý chỉnh ảnh trước khi gửi (tuỳ chọn)"
             targetAspectRatio={promptResult.targetAspectRatio}
             prompt={promptResult.prompt}
           />

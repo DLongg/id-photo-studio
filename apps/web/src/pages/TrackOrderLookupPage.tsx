@@ -79,10 +79,8 @@ export function TrackOrderLookupPage() {
     }
   }
 
-  const contactHref = config?.zaloUrl || (config?.phone ? `tel:${config.phone}` : undefined);
-
   return (
-    <PublicLayout shopName={config?.shopName || 'ID Photo Studio'} headerAction="create">
+    <PublicLayout shopName={config?.shopName || 'ID Photo Studio'} headerAction="create" support={config}>
       <div className="space-y-6">
         <Link
           to="/"
@@ -118,7 +116,7 @@ export function TrackOrderLookupPage() {
                   setOrderCode(e.target.value.toUpperCase());
                   setError(null);
                 }}
-                placeholder="VD: ID-20261219-8F2A"
+                placeholder="VD: 100"
                 className="studio-input pl-10 font-medium uppercase"
               />
             </div>
@@ -174,23 +172,6 @@ export function TrackOrderLookupPage() {
             )}
           </button>
         </form>
-
-        <div className="text-center text-sm text-[#4B5563]">
-          Cần hỗ trợ?{' '}
-          {contactHref ? (
-            <a
-              href={contactHref}
-              target={contactHref.startsWith('http') ? '_blank' : undefined}
-              rel={contactHref.startsWith('http') ? 'noreferrer' : undefined}
-              className="font-semibold text-[#0D7A6F] underline underline-offset-4 hover:text-[#0B665C]"
-            >
-              Liên hệ tiệm
-            </a>
-          ) : (
-            <span className="font-semibold text-[#0D7A6F]">Liên hệ tiệm</span>
-          )}
-          {config?.phone && <span className="text-[#6B7280]"> ({config.phone})</span>}
-        </div>
 
         {/* Recent orders saved on this device */}
         {recentOrders.length > 0 && (
